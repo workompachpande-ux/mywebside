@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BoostX | Grow Your Business Online</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Use global variables if available, otherwise fallback to URL params (robustness)
+        let firebaseConfig;
+        let appId = 'default-app';
+        let initialAuthToken;
+
+        try {
+            if (typeof __firebase_config !== 'undefined') {
+                firebaseConfig = JSON.parse(__firebase_config);
+            } else {
+                 const paramConfig = new URLSearchParams(window.location.search).get('__firebase_config');
+                 if (paramConfig) firebaseConfig = JSON.parse(paramConfig);
+            }
+            
+            if (typeof __app_id !== 'undefined') {
+                appId = __app_id;
+            } else {
+                const paramAppId = new URLSearchParams(window.location.search).get('__app_id');
+                if (paramAppId) appId = paramAppId;
+            }
+            
+            if (typeof __initial_auth_token !== 'undefined') {
+                initialAuthToken = __initial_auth_token;
+            }
+        } catch (e) {
+            console.warn("Error parsing Firebase config:", e);
+        }
+
+        let db;
+        let auth;
+        let isBackendReady = false;
+
+        // Initialize Firebase
+        if (firebaseConfig && firebaseConfig.apiKey) {
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                
+                // Enhanced Auth Logic: Try Custom Token first, then Anonymous
+                const initAuth = async () => {
+                    if (initialAuthToken) {
+                        console.log("Signing in with custom token...");
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        console.log("Signing in anonymously...");
+                        await signInAnonymously(auth);
+                    }
+                };
+
+                initAuth().then(() => {
+                    console.log("Backend Connected Successfully 🟢");
+                    isBackendReady = true;
+                }).catch((error) => {
+                    console.error("Backend Auth Error:", error);
+                });
+
+            } catch (error) {
+                console.error("Firebase Initialization Error:", error);
+            }
+        } else {
+            console.log("Firebase config missing or invalid. Backend features will be simulated.");
+        }
+
+        // Expose function to global scope
+        window.saveLead = async (name, type, channel) => {
+            if (!isBackendReady || !db) {
+                console.warn("Backend not ready, skipping save to Firestore.");
+                return;
+            }
+            try {
+                // Using public data path as per rules
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'leads');
+                await addDoc(colRef, {
+                    name: name,
+                    interest: type,
+                    channel: channel,
+                    timestamp: serverTimestamp(),
+                    source: 'website_form'
+                });
+                console.log("Lead Saved to Database! 💾");
+                return true;
+            } catch (e) {
+                console.error("Error saving lead:", e);
+                return false;
+            }
+        };
+    </script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        'boost-blue': '#2563EB',
+                        'boost-green': '#A3E635',
+                        'boost-purple': '#9333ea',
+                        'boost-yellow': '#facc15',
+                        'boost-pink': '#ec4899',
+                        'off-white': '#F6F6F6',
+                    },
+                    boxShadow: {
+                        'brutal': '6px 6px 0px 0px rgba(0,0,0,1)',
+                        'brutal-sm': '3px 3px 0px 0px rgba(0,0,0,1)',
+                        'brutal-hover': '8px 8px 0px 0px rgba(0,0,0,1)',
+                        'brutal-white': '6px 6px 0px 0px rgba(255,255,255,1)',
+                        'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)',
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Utilities */
+        body {
+            background-color: #F6F6F6;
+            background-image: radial-gradient(#000000 0.5px, transparent 0.5px);
+            background-size: 24px 24px;
+        }
+
+        /* Dark Mode Grid Background */
+        html.dark body {
+            background-color: #09090b; /* zinc-950 */
+            background-image: radial-gradient(#ffffff 0.5px, transparent 0.5px);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        html.dark .glass-panel {
+            background: rgba(24, 24, 27, 0.6); /* zinc-900 with opacity */
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .text-outline-white {
+            -webkit-text-stroke: 1px white;
+        }
+
+        /* Hide Scrollbar for horizontal scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent; 
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #000;
+            cursor: pointer;
+            margin-top: -10px; 
+            border: 2px solid white;
+            box-shadow: 2px 2px 0px black;
+        }
+        /* Dark mode thumb */
+        html.dark input[type=range]::-webkit-slider-thumb {
+            background: #fff;
+            border: 2px solid #000;
+            box-shadow: 2px 2px 0px white;
+        }
+        
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #000;
+            border-radius: 2px;
+        }
+        html.dark input[type=range]::-webkit-slider-runnable-track {
+            background: #fff;
+        }
+
+        /* Accordion Transition */
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .faq-item.active .faq-answer {
+            max-height: 200px;
+        }
+        .faq-item.active .faq-icon {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body class="text-gray-900 dark:text-gray-100 antialiased overflow-x-hidden transition-colors duration-300">
+
+    <!-- Scroll Progress Bar -->
+    <div class="fixed top-0 left-0 h-1 bg-boost-blue z-[60]" id="progressBar" style="width: 0%"></div>
+
+    <!-- Navbar -->
+    <nav class="fixed w-full z-50 transition-all duration-300 top-0 py-4 px-4 sm:px-8">
+        <div class="glass-panel rounded-2xl border-2 border-black dark:border-white shadow-brutal dark:shadow-brutal-white mx-auto max-w-6xl px-6 py-3 flex justify-between items-center transition-all duration-300">
+            <!-- Logo -->
+            <a href="#" class="font-display font-black text-2xl tracking-tighter hover:scale-105 transition-transform">
+                BOOST<span class="text-boost-blue drop-shadow-md">X</span>
+            </a>
+
+            <!-- Desktop Menu & Lang & Theme -->
+            <div class="flex items-center gap-3">
+                
+                <div class="hidden md:flex bg-white dark:bg-zinc-800 border-2 border-black dark:border-white rounded-full px-1 py-1 transition-colors duration-300">
+                    <button onclick="setLang('en')" class="lang-btn px-3 py-1 rounded-full text-xs font-bold transition-all bg-black text-white dark:bg-white dark:text-black" id="btn-en">EN</button>
+                    <button onclick="setLang('hi')" class="lang-btn px-3 py-1 rounded-full text-xs font-bold transition-all hover:bg-gray-200 dark:hover:bg-zinc-700" id="btn-hi">हिंदी</button>
+                    <button onclick="setLang('mr')" class="lang-btn px-3 py-1 rounded-full text-xs font-bold transition-all hover:bg-gray-200 dark:hover:bg-zinc-700" id="btn-mr">मराठी</button>
+                </div>
+
+                <!-- Dark Mode Toggle -->
+                <button onclick="toggleTheme()" class="flex items-center justify-center w-10 h-10 rounded-full border-2 border-black dark:border-white bg-white dark:bg-zinc-800 hover:bg-gray-100 dark:hover:bg-zinc-700 transition-all shadow-brutal-sm dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,1)]" aria-label="Toggle Dark Mode">
+                    <i class="fas fa-moon text-gray-800 dark:hidden text-sm"></i>
+                    <i class="fas fa-sun text-yellow-400 hidden dark:block text-sm"></i>
+                </button>
+                
+                <a href="https://wa.me/919309542374" target="_blank" class="hidden sm:flex items-center gap-2 bg-boost-green border-2 border-black dark:border-white px-4 py-2 rounded-xl font-bold text-sm text-black shadow-brutal-sm dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,1)] hover:shadow-brutal hover:-translate-y-1 transition-all active:translate-y-0 active:shadow-none">
+                    <i class="fab fa-whatsapp text-lg"></i>
+                    <span data-key="nav_chat">Chat Now</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative pt-32 pb-20 px-4 min-h-[90vh] flex items-center justify-center overflow-hidden">
+        <!-- Abstract Shapes & Colors -->
+        <div class="absolute top-20 left-10 w-32 h-32 bg-boost-blue/30 rounded-full blur-3xl animate-float"></div>
+        <div class="absolute bottom-20 right-10 w-48 h-48 bg-boost-green/40 rounded-full blur-3xl animate-float" style="animation-delay: 1s;"></div>
+        
+        <!-- Vibrant Color Blobs -->
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-boost-yellow/20 rounded-full blur-[100px] -z-10 animate-pulse-slow"></div>
+        <div class="absolute top-40 right-20 w-40 h-40 bg-boost-purple/20 rounded-full blur-3xl animate-float" style="animation-delay: 2s;"></div>
+        <div class="absolute bottom-40 left-10 w-32 h-32 bg-boost-pink/20 rounded-full blur-3xl animate-float" style="animation-delay: 3s;"></div>
+
+        <!-- 3D Floating Social Logos -->
+        <!-- Instagram -->
+        <div class="absolute top-32 left-4 md:left-16 opacity-80 md:opacity-100 animate-float" style="animation-delay: 0s;">
+            <div class="transform -rotate-12 hover:rotate-0 transition-transform duration-500 bg-white dark:bg-zinc-800 rounded-3xl p-1 border-2 border-black dark:border-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-brutal-white">
+                 <i class="fab fa-instagram text-5xl md:text-7xl text-transparent bg-clip-text bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500 block"></i>
+            </div>
+        </div>
+
+        <!-- Facebook -->
+        <div class="absolute bottom-32 right-4 md:right-16 opacity-80 md:opacity-100 animate-float" style="animation-delay: 1.5s;">
+            <div class="transform rotate-12 hover:rotate-0 transition-transform duration-500 bg-white dark:bg-zinc-800 rounded-full border-2 border-black dark:border-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-brutal-white overflow-hidden w-16 h-16 md:w-20 md:h-20 flex items-center justify-center">
+                 <i class="fab fa-facebook-f text-4xl md:text-5xl text-[#1877F2]"></i>
+            </div>
+        </div>
+
+        <!-- YouTube -->
+        <div class="absolute top-40 right-8 md:right-32 opacity-80 md:opacity-100 animate-float" style="animation-delay: 2.5s;">
+             <div class="transform rotate-6 hover:rotate-0 transition-transform duration-500 bg-white dark:bg-zinc-800 rounded-2xl px-4 py-2 border-2 border-black dark:border-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-brutal-white flex items-center justify-center">
+                 <i class="fab fa-youtube text-4xl md:text-6xl text-[#FF0000]"></i>
+             </div>
+        </div>
+
+        <div class="container max-w-5xl mx-auto text-center relative z-10">
+            <span class="inline-block py-1 px-3 border-2 border-black dark:border-white bg-white dark:bg-zinc-800 rounded-full text-xs font-black uppercase tracking-widest mb-6 shadow-brutal-sm dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,1)] animate-fade-in-up">
+                🚀 #1 Digital Agency for Small Biz
+            </span>
+            
+            <h1 class="font-display font-black text-5xl md:text-7xl leading-[1.1] mb-6 animate-fade-in-up" style="animation-delay: 0.1s;">
+                <span data-key="hero_title_1">Boost Your</span> <br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-boost-blue via-boost-purple to-boost-pink relative">
+                    <span class="absolute inset-0 text-black dark:text-white translate-x-1 translate-y-1 -z-10" aria-hidden="true" data-key="hero_title_2">Business Online</span>
+                    <span data-key="hero_title_2">Business Online</span>
+                </span>
+            </h1>
+
+            <p class="font-medium text-gray-600 dark:text-gray-300 text-lg md:text-xl max-w-2xl mx-auto mb-10 animate-fade-in-up" style="animation-delay: 0.2s;" data-key="hero_sub">
+                We turn small businesses into big brands with high-impact websites and digital strategies. Don't just exist online, dominate.
+            </p>
+
+            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center animate-fade-in-up" style="animation-delay: 0.3s;">
+                <a href="https://wa.me/919309542374" class="group relative px-8 py-4 bg-black dark:bg-white text-white dark:text-black font-bold text-lg rounded-xl border-2 border-black dark:border-white shadow-brutal dark:shadow-brutal-white hover:shadow-brutal-hover hover:-translate-y-1 transition-all active:translate-y-0 active:shadow-none flex items-center gap-3">
+                    <i class="fab fa-whatsapp text-green-400 text-2xl group-hover:animate-bounce"></i>
+                    <span data-key="cta_primary">Chat on WhatsApp</span>
+                </a>
+                <a href="#demos" class="px-8 py-4 bg-white dark:bg-zinc-900 text-black dark:text-white font-bold text-lg rounded-xl border-2 border-black dark:border-white shadow-brutal-sm dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,1)] hover:bg-gray-50 dark:hover:bg-zinc-800 hover:-translate-y-1 transition-all">
+                    <span data-key="cta_secondary">View Demos</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section class="py-20 px-4">
+        <div class="container max-w-6xl mx-auto">
+            <h2 class="font-display font-black text-4xl mb-12 text-center" data-key="services_title">Our Services</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Service 1 -->
+                <div class="group relative bg-white dark:bg-zinc-800 border-2 border-black dark:border-white rounded-2xl p-6 shadow-brutal dark:shadow-brutal-white hover:shadow-brutal-hover hover:-translate-y-2 transition-all duration-300 overflow-hidden">
+                    <div class="absolute -right-10 -top-10 w-24 h-24 bg-boost-green/20 rounded-full blur-2xl group-hover:bg-boost-green/30 transition-all"></div>
+                    <div class="w-12 h-12 bg-boost-green border-2 border-black dark:border-white rounded-lg flex items-center justify-center mb-4 text-2xl relative z-10">💻</div>
+                    <h3 class="font-display font-bold text-xl mb-2 group-hover:underline decoration-2 underline-offset-4 relative z-10">Web Development</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 relative z-10">Fast, mobile-first websites that look great on any device.</p>
+                </div>
+
+                <!-- Service 2 -->
+                <div class="group relative bg-white dark:bg-zinc-800 border-2 border-black dark:border-white rounded-2xl p-6 shadow-brutal dark:shadow-brutal-white hover:shadow-brutal-hover hover:-translate-y-2 transition-all duration-300 overflow-hidden">
+                    <div class="absolute -right-10 -top-10 w-24 h-24 bg-boost-blue/20 rounded-full blur-2xl group-hover:bg-boost-blue/30 transition-all"></div>
+                    <div class="w-12 h-12 bg-boost-blue border-2 border-black dark:border-white rounded-lg flex items-center justify-center mb-4 text-2xl text-white relative z-10">🎨</div>
+                    <h3 class="font-display font-bold text-xl mb-2 group-hover:underline decoration-2 underline-offset-4 relative z-10">Branding</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 relative z-10">Logos and identity that make your business unforgettable.</p>
+                </div>
+
+                <!-- Service 3 -->
+                <div class="group relative bg-white dark:bg-zinc-800 border-2 border-black dark:border-white rounded-2xl p-6 shadow-brutal dark:shadow-brutal-white hover:shadow-brutal-hover hover:-translate-y-2 transition-all duration-300 overflow-hidden">
+                     <div class="absolute -right-10 -top-10 w-24 h-24 bg-boost-yellow/20 rounded-full blur-2xl group-hover:bg-boost-yellow/30 transition-all"></div>
+                    <div class="w-12 h-12 bg-yellow-400 border-2 border-black dark:border-white rounded-lg flex items-center justify-center mb-4 text-2xl relative z-10">📍</div>
+                    <h3 class="font-display font-bold text-xl mb-2 group-hover:underline decoration-2 underline-offset-4 relative z-10">Local SEO</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 relative z-10">Get found on Google Maps when customers search near you.</p>
+                </div>
+
+                <!-- Service 4 -->
+                <div class="group relative bg-white dark:bg-zinc-800 border-2 border-black dark:border-white rounded-2xl p-6 shadow-brutal dark:shadow-brutal-white hover:shadow-brutal-hover hover:-translate-y-2 transition-all duration-300 overflow-hidden">
+                     <div class="absolute -right-10 -top-10 w-24 h-24 bg-boost-purple/20 rounded-full blur-2xl group-hover:bg-boost-purple/30 transition-all"></div>
+                    <div class="w-12 h-12 bg-purple-400 border-2 border-black dark:border-white rounded-lg flex items-center justify-center mb-4 text-2xl relative z-10">📱</div>
+                    <h3 class="font-display font-bold text-xl mb-2 group-hover:underline decoration-2 underline-offset-4 relative z-10">Digital Growth</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 relative z-10">Social media strategies to attract real customers.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- NEW: Founder Section (Trust Multiplier) -->
+    <section class="py-20 px-4 bg-white dark:bg-zinc-900 border-y-2 border-black dark:border-white transition-colors duration-300">
+        <div class="container max-w-5xl mx-auto">
+            <div class="flex flex-col md:flex-row items-center gap-12">
+                <!-- Left: Founder Photo -->
+                <div class="flex-shrink-0">
+                    <div class="w-40 h-40 md:w-56 md:h-56 rounded-full overflow-hidden border-2 border-black dark:border-white shadow-brutal">
+                        <img src="images/founder.jpg" alt="Om Pachpande - Founder" class="w-full h-full object-cover">
+                    </div>
+                </div>
+
+                <!-- Right: Content -->
+                <div class="w-full text-center md:text-left">
+                    <span class="inline-block py-1 px-3 border-2 border-black dark:border-white bg-boost-green rounded-full text-xs font-black uppercase tracking-widest mb-6 shadow-brutal-sm text-black">
+                        Meet the Founder
+                    </span>
+                    
+                    <h2 class="font-display font-black text-4xl mb-2 text-black dark:text-white">Om Pachpande</h2>
+                    <p class="font-bold text-xl text-boost-blue mb-8">Founder, BoostX</p>
+                    
+                    <div class="relative">
+                        <!-- Decorative Quote Icon -->
+                        <i class="fas fa-quote-left text-4xl text-gray-200 dark:text-zinc-700 absolute -top-6 -left-6 -z-10 opacity-50"></i>
+                        <p class="text-lg md:text-xl text-gray-700 dark:text-gray-300 mb-8 leading-relaxed font-medium">
+                            "I started BoostX to help small businesses grow online without complexity or unnecessary costs. I personally work with every client to ensure clarity, transparency, and results — from the first WhatsApp message to final website delivery."
+                        </p>
+                    </div>
+                    
+                    <div class="flex flex-col md:flex-row items-center justify-center gap-4">
+                        <a href="https://wa.me/919309542374?text=Hi%20Om,%20I%20want%20to%20discuss%20a%20project." target="_blank" class="inline-flex items-center gap-2 bg-black dark:bg-white text-white dark:text-black font-bold py-3 px-6 rounded-xl border-2 border-black dark:border-white hover:bg-gray-800 dark:hover:bg-gray-200 transition-all shadow-brutal dark:shadow-brutal-white hover:-translate-y-1">
+                            <span>Talk to Om Directly</span>
+                            <i class="fab fa-whatsapp text-green-400 dark:text-green-600 text-lg"></i>
+                        </a>
+                        <p class="text-sm font-bold text-gray-500 dark:text-gray-400">
+                            <i class="fas fa-check-circle text-boost-green mr-1"></i> No outsourcing. 100% Accountability.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Live Demos -->
+    <section id="demos" class="py-20 px-4">
+        <div class="container max-w-6xl mx-auto">
+            <h2 class="font-display font-black text-4xl mb-12 text-center">Featured Client 🏆</h2>
+            
+            <div class="flex justify-center">
+                <!-- Real Client Demo: Andodagi & Sons -->
+                <a href="https://www.andodagienterprises.com/" target="_blank" class="block group w-full max-w-2xl h-96 rounded-2xl border-2 border-black dark:border-white relative overflow-hidden cursor-pointer shadow-brutal dark:shadow-brutal-white hover:shadow-brutal-hover transition-all duration-300">
+                    <!-- Using a professional building/industrial image for Enterprise feel -->
+                    <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Andodagi & Sons Website">
+                    <div class="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-all"></div>
+                    
+                    <div class="absolute bottom-0 left-0 w-full p-8 translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
+                        <div class="glass-panel p-6 rounded-xl border-black dark:border-white border-2 flex flex-col sm:flex-row justify-between items-center gap-4">
+                            <div>
+                                <h3 class="font-display font-black text-2xl mb-1 text-black dark:text-white">Andodagi & Sons</h3>
+                                <p class="text-sm font-semibold text-gray-700 dark:text-gray-300">Official Business Website</p>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white border-2 border-black px-4 py-2 rounded-lg shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+                                <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                                <span class="font-bold text-sm text-black">Live Now</span>
+                                <i class="fas fa-external-link-alt ml-2 text-black"></i>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            
+            <div class="text-center mt-12">
+                <a href="https://wa.me/919309542374?text=Hi%20BoostX,%20I%20want%20to%20see%20more%20website%20designs." target="_blank" class="inline-block border-b-2 border-black dark:border-white font-bold hover:text-boost-blue hover:border-boost-blue transition-colors">
+                    Looking for something else? Ask on WhatsApp
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="py-20 px-4 mb-20">
+        <div class="container max-w-2xl mx-auto text-center">
+            <div class="glass-panel p-8 md:p-12 rounded-3xl border-2 border-black dark:border-white shadow-brutal dark:shadow-brutal-white relative">
+                <h2 class="font-display font-black text-4xl mb-4">Ready to Grow? 🚀</h2>
+                <p class="text-lg text-gray-700 dark:text-gray-300 mb-8">Let's build something amazing together. Message us directly.</p>
+
+                <form class="space-y-4 max-w-md mx-auto mb-8">
+                    <input type="text" id="contactName" placeholder="Your Name" class="w-full p-4 border-2 border-black dark:border-white rounded-xl bg-white dark:bg-zinc-800 dark:text-white focus:outline-none focus:ring-4 focus:ring-boost-green/30 font-medium placeholder-gray-500" required>
+                    <select id="contactType" class="w-full p-4 border-2 border-black dark:border-white rounded-xl bg-white dark:bg-zinc-800 dark:text-white focus:outline-none focus:ring-4 focus:ring-boost-green/30 font-medium">
+                        <option value="New Website">I need a New Website</option>
+                        <option value="Redesign">I need a Redesign</option>
+                        <option value="Marketing">I need Digital Marketing</option>
+                        <option value="Other">Other Inquiry</option>
+                    </select>
+                    
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <!-- WhatsApp Button (Primary) -->
+                        <button type="button" onclick="handleFormSubmit('whatsapp')" id="btnWhatsapp" class="flex-1 bg-black dark:bg-white text-white dark:text-black font-bold py-4 rounded-xl border-2 border-black dark:border-white hover:bg-gray-800 dark:hover:bg-gray-200 transition-all flex justify-center items-center gap-2">
+                            <span>WhatsApp</span>
+                            <i class="fab fa-whatsapp text-green-400"></i>
+                        </button>
+                        
+                        <!-- Email Button (Secondary) -->
+                        <button type="button" onclick="handleFormSubmit('email')" id="btnEmail" class="flex-1 bg-white dark:bg-zinc-900 text-black dark:text-white font-bold py-4 rounded-xl border-2 border-black dark:border-white hover:bg-gray-100 dark:hover:bg-zinc-800 transition-all flex justify-center items-center gap-2">
+                            <span>Email Us</span>
+                            <i class="fas fa-envelope text-boost-blue"></i>
+                        </button>
+                    </div>
+                    <p id="statusMsg" class="text-sm font-bold text-gray-500 h-5"></p>
+                </form>
+                
+                <p class="text-sm font-bold text-gray-500 mb-2">Direct Email:</p>
+                <a href="mailto:boostX998@gmail.com" class="font-display font-black text-xl hover:text-boost-blue transition-colors break-all">
+                    boostX998@gmail.com
+                </a>
+
+                <div class="flex items-center justify-center gap-2 text-sm font-bold text-gray-500 mt-6">
+                    <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                    Online now
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-white dark:bg-zinc-900 border-t-4 border-black dark:border-white py-12 px-4 transition-colors duration-300">
+        <div class="container max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="text-center md:text-left">
+                <a href="#" class="font-display font-black text-2xl tracking-tighter">
+                    BOOST<span class="text-boost-blue">X</span>
+                </a>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Helping small businesses win online.</p>
+            </div>
+
+            <div class="flex gap-4">
+                <a href="#" class="w-10 h-10 border-2 border-black dark:border-white rounded-full flex items-center justify-center hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all"><i class="fab fa-instagram"></i></a>
+                <a href="#" class="w-10 h-10 border-2 border-black dark:border-white rounded-full flex items-center justify-center hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all"><i class="fab fa-facebook-f"></i></a>
+                <a href="#" class="w-10 h-10 border-2 border-black dark:border-white rounded-full flex items-center justify-center hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all"><i class="fab fa-linkedin-in"></i></a>
+            </div>
+
+            <div class="flex flex-col items-center md:items-end font-bold gap-2">
+                <a href="tel:+919309542374" class="hover:underline flex items-center gap-2">
+                    <span>📞</span> 9309542374
+                </a>
+                <a href="mailto:boostX998@gmail.com" class="hover:underline hover:text-boost-blue transition-colors flex items-center gap-2 text-sm">
+                    <span>📧</span> boostX998@gmail.com
+                </a>
+            </div>
+        </div>
+        <div class="text-center text-xs font-bold text-gray-400 mt-8">
+            © 2024 BoostX Agency. Pune, MH.
+        </div>
+    </footer>
+
+    <!-- Floating WhatsApp Button -->
+    <a href="https://wa.me/919309542374" target="_blank" class="fixed bottom-6 right-6 z-50 group">
+        <div class="absolute bottom-full right-0 mb-2 w-max px-3 py-1 bg-black text-white text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+            Chat with BoostX
+        </div>
+        <div class="relative w-16 h-16 bg-[#25D366] rounded-full border-2 border-black dark:border-white shadow-brutal dark:shadow-brutal-white flex items-center justify-center text-white text-3xl transition-transform hover:scale-110 active:scale-95">
+            <i class="fab fa-whatsapp"></i>
+            <span class="absolute top-0 right-0 flex h-3 w-3">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500 border border-black"></span>
+            </span>
+        </div>
+    </a>
+
+    <!-- Back to Top Button -->
+    <button onclick="window.scrollTo(0,0)" id="backToTop" class="fixed bottom-24 right-9 z-40 bg-white dark:bg-black border-2 border-black dark:border-white p-2 rounded-lg shadow-brutal-sm opacity-0 pointer-events-none transition-all duration-300">
+        <i class="fas fa-arrow-up text-black dark:text-white"></i>
+    </button>
+
+    <!-- Scripts -->
+    <script>
+        // --- Dark Mode Logic ---
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            updateLangButtonsTheme(isDark);
+        }
+
+        // Init Theme: DEFAULT LIGHT unless dark is saved
+        const storedTheme = localStorage.getItem('theme');
+        
+        if (storedTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+            updateLangButtonsTheme(true);
+        } else {
+            // Force remove dark class if not strictly 'dark'
+            document.documentElement.classList.remove('dark');
+            updateLangButtonsTheme(false);
+        }
+
+        // Helper to fix Lang buttons color in dark mode
+        function updateLangButtonsTheme(isDark) {
+            // Re-apply active state logic when theme changes
+            const currentLang = document.querySelector('.lang-btn.bg-black, .lang-btn.dark\\:bg-white');
+            if(currentLang) {
+                // The styling handles this via classes, but we ensure cleanliness here if needed
+            }
+        }
+
+
+        // Language Data
+        const translations = {
+            en: {
+                hero_title_1: "Boost Your",
+                hero_title_2: "Business Online",
+                hero_sub: "We turn small businesses into big brands with high-impact websites and digital strategies.",
+                cta_primary: "Chat on WhatsApp",
+                cta_secondary: "View Demos",
+                nav_chat: "Chat Now",
+                services_title: "Our Services"
+            },
+            hi: {
+                hero_title_1: "अपने बिज़नेस को",
+                hero_title_2: "ऑनलाइन बढ़ाएं",
+                hero_sub: "हम छोटे व्यवसायों को वेबसाइट और डिजिटल मार्केटिंग के साथ बड़े ब्रांड में बदलते हैं।",
+                cta_primary: "व्हाट्सएप पर बात करें",
+                cta_secondary: "डेमो देखें",
+                nav_chat: "संपर्क करें",
+                services_title: "हमारी सेवाएं"
+            },
+            mr: {
+                hero_title_1: "तुमचा व्यवसाय",
+                hero_title_2: "ऑनलाइन वाढवा",
+                hero_sub: "आम्ही छोट्या व्यवसायांना प्रभावी वेबसाइट आणि डिजिटल मार्केटिंगद्वारे मोठे बनवतो.",
+                cta_primary: "व्हॉट्सॲपवर बोला",
+                cta_secondary: "डेमो पहा",
+                nav_chat: "संपर्क करा",
+                services_title: "आमच्या सेवा"
+            }
+        };
+
+        function setLang(lang) {
+            // Reset all buttons
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                // Remove Active States
+                btn.classList.remove('bg-black', 'text-white', 'dark:bg-white', 'dark:text-black');
+                // Add Inactive States
+                btn.classList.add('hover:bg-gray-200', 'dark:hover:bg-zinc-700');
+            });
+
+            // Set Active Button
+            const activeBtn = document.getElementById(`btn-${lang}`);
+            activeBtn.classList.remove('hover:bg-gray-200', 'dark:hover:bg-zinc-700');
+            activeBtn.classList.add('bg-black', 'text-white', 'dark:bg-white', 'dark:text-black');
+
+            // Text Updates
+            const data = translations[lang];
+            for (const key in data) {
+                const elements = document.querySelectorAll(`[data-key="${key}"]`);
+                elements.forEach(el => el.textContent = data[key]);
+            }
+        }
+
+        // Growth Estimator Logic
+        function updateEstimator() {
+            const visitors = document.getElementById('visitorRange').value;
+            const multiplier = document.getElementById('visitorType') ? document.getElementById('visitorType').value : document.querySelector('select').value;
+            
+            document.getElementById('visitorValue').innerText = visitors + " visitors";
+            
+            // Simple logic: Visitors * Multiplier (Example logic)
+            const result = Math.floor(visitors * multiplier);
+            
+            // Animate number
+            const resultEl = document.getElementById('resultValue');
+            resultEl.innerText = result + "+";
+            resultEl.classList.remove('animate-pulse');
+            void resultEl.offsetWidth; // trigger reflow
+            resultEl.classList.add('animate-pulse');
+        }
+
+        // Before/After Slider Logic
+        function moveSlider(e) {
+            const container = e.currentTarget;
+            const rect = container.getBoundingClientRect();
+            
+            // Get X position relative to container
+            let x = (e.clientX || e.touches[0].clientX) - rect.left;
+            
+            // Clamp values
+            if (x < 0) x = 0;
+            if (x > rect.width) x = rect.width;
+            
+            // Update width of overlay
+            const afterImage = document.getElementById('afterImage');
+            const handle = document.getElementById('sliderHandle');
+            
+            const percentage = (x / rect.width) * 100;
+            
+            afterImage.style.width = percentage + "%";
+            handle.style.left = percentage + "%";
+        }
+
+        // FAQ Toggle Logic
+        function toggleFaq(element) {
+            // Close others if desired (optional, keeping multi-open for now)
+            element.classList.toggle('active');
+        }
+
+        // Scroll Logic (Progress Bar & BackToTop)
+        window.onscroll = function() {
+            // Progress Bar
+            let winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            let height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            let scrolled = (winScroll / height) * 100;
+            document.getElementById("progressBar").style.width = scrolled + "%";
+
+            // Back To Top
+            const btn = document.getElementById('backToTop');
+            if (winScroll > 300) {
+                btn.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                btn.classList.add('opacity-0', 'pointer-events-none');
+            }
+        };
+
+        // Quote Logic
+        const quotes = [
+            { text: "The only way to do great work is to love what you do.", author: "- Steve Jobs" },
+            { text: "It's fine to celebrate success but it is more important to heed the lessons of failure.", author: "- Bill Gates" },
+            { text: "When something is important enough, you do it even if the odds are not in your favor.", author: "- Elon Musk" }
+        ];
+
+        function showQuote(index) {
+            const container = document.getElementById('quote-carousel');
+            container.style.opacity = '0';
+            
+            setTimeout(() => {
+                container.innerHTML = `
+                    <h2 class="font-display font-black text-2xl md:text-4xl mb-6 leading-tight">"${quotes[index].text}"</h2>
+                    <p class="text-xl font-bold text-gray-400 dark:text-gray-600">${quotes[index].author}</p>
+                `;
+                container.style.opacity = '1';
+            }, 300);
+        }
+
+        // Backend + Form Handler (WhatsApp & Email)
+        async function handleFormSubmit(channel) {
+            const name = document.getElementById('contactName').value;
+            const type = document.getElementById('contactType').value;
+            const statusMsg = document.getElementById('statusMsg');
+
+            if(!name) {
+                statusMsg.innerText = "Please enter your name!";
+                statusMsg.className = "text-sm font-bold text-red-500 h-5";
+                return;
+            }
+
+            statusMsg.innerText = "Saving...";
+            statusMsg.className = "text-sm font-bold text-boost-blue h-5";
+
+            // 1. Save to Backend (Firestore)
+            // We await this, but we don't use setTimeout afterwards to keep the "user gesture" valid
+            if (window.saveLead) {
+                try {
+                    await window.saveLead(name, type, channel);
+                } catch (e) {
+                    console.error("Save error:", e);
+                }
+            }
+
+            statusMsg.innerText = "Opening " + (channel === 'whatsapp' ? 'WhatsApp' : 'Gmail') + "...";
+            statusMsg.className = "text-sm font-bold text-green-500 h-5";
+
+            const message = `Hi BoostX, I am ${name}. I am interested in ${type} for my business.`;
+            const encodedMessage = encodeURIComponent(message);
+            const encodedSubject = encodeURIComponent(`Inquiry from ${name}`);
+            
+            if (channel === 'whatsapp') {
+                 window.open(`https://wa.me/919309542374?text=${encodedMessage}`, '_blank');
+            } else {
+                // FIX: Use specific Gmail Web URL instead of mailto: to ensure Gmail opens
+                const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=boostX998@gmail.com&su=${encodedSubject}&body=${encodedMessage}`;
+                window.open(gmailUrl, '_blank');
+            }
+            
+            // Reset UI after a short moment
+            setTimeout(() => {
+                statusMsg.innerText = "";
+                document.getElementById('contactName').value = ''; 
+            }, 2000);
+        }
+
+        // Icons
+        lucide.createIcons();
+    </script>
+</body>
+</html>
